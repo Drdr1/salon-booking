@@ -364,6 +364,10 @@ alter table loyalty_ledger enable row level security;
 
 create policy staff_read_salon on salons for select to authenticated using (id = my_salon());
 create policy staff_read_staff on staff for select to authenticated using (salon_id = my_salon());
+-- Anyone choosing a stylist may see who works at a salon and what they offer, but only the
+-- public columns (see the column grant below), never which login belongs to whom.
+create policy anyone_reads_active_staff on staff for select to anon, authenticated using (active);
+create policy anyone_reads_staff_services on staff_services for select to anon, authenticated using (true);
 create policy anyone_reads_services on services for select to anon, authenticated using (active);
 create policy staff_read_hours on working_hours for select to authenticated
   using (staff_id in (select id from staff where salon_id = my_salon()));
@@ -378,9 +382,10 @@ create policy staff_read_ledger on loyalty_ledger for select to authenticated us
 create policy customer_reads_own_ledger on loyalty_ledger for select to authenticated
   using (customer_id in (select id from customers where user_id = auth.uid()));
 
-grant select on salons, staff, services, staff_services, working_hours, time_off, customers, appointments,
+grant select on salons, services, staff_services, working_hours, time_off, customers, appointments,
   loyalty_ledger to authenticated;
-grant select on services to anon;
+grant select (id, salon_id, name, active) on staff to anon, authenticated;
+grant select on services, staff_services to anon;
 
 grant execute on function available_slots(uuid, uuid, date, uuid) to anon, authenticated;
 grant execute on function my_salon(), loyalty_balance(uuid), book_my_appointment(uuid, uuid, timestamptz, uuid),

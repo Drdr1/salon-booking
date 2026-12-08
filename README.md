@@ -4,6 +4,12 @@ The booking and loyalty rules for a multi-salon platform on Supabase, written as
 
 Everything that must never go wrong is enforced in the database, so no screen, API client or bug in the front end can get round it.
 
+## Try it
+
+**Live demo: https://drdr1.github.io/salon-booking/**
+
+The demo runs this exact schema on PostgreSQL inside your browser. Book a visit as a customer, move or cancel it, then switch to salon staff to see the diary, complete the visit and watch the loyalty points arrive. Nothing leaves the page, and it resets on reload.
+
 ## What it guarantees
 
 | Rule | How it is enforced | Test |
@@ -22,6 +28,7 @@ Everything that must never go wrong is enforced in the database, so no screen, A
 
 - `db/001_schema.sql` is the whole thing: tables, the constraint, availability, booking, moving, cancelling, loyalty, the functions signed-in users may call, and the security policies.
 - `tests/` runs 14 tests against a real PostgreSQL, each concurrent test on separate connections.
+- `demo/` is the booking page. `demo/build.sh` assembles the static site that GitHub Pages serves.
 
 ## Run it
 
@@ -34,7 +41,7 @@ The tests create and drop their own database. `tests/supabase_stub.sql` stands i
 
 ## Limits
 
-- This is the database layer only. There is no front end.
+- The demo page is a small sample front end, not a finished product. In the browser there is one user at a time, so the concurrency guarantees are shown by the tests, not by the demo.
 - Payments, memberships and reporting are not modelled.
 - It is tested on PostgreSQL 16 with a stub for Supabase's roles, not on a hosted Supabase project.
 - A stylist's working hours cannot cross midnight.

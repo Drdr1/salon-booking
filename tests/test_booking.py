@@ -149,6 +149,10 @@ def test_customers_staff_and_visitors_see_only_what_is_theirs(db):
         assert c.execute(count).fetchone()[0] == 2           # her salon's two, not the other salon's
     with signed_in(db.dsn, db.zed_user) as c:
         assert c.execute(count).fetchone()[0] == 1
+    with signed_in(db.dsn, db.cara_user) as c:               # stylist names are public, their logins are not
+        assert c.execute("select count(*) from (select name from staff where salon_id = %s) s", (db.salon,)).fetchone()[0] == 2
+        with pytest.raises(psycopg.Error, match="permission denied"):
+            c.execute("select user_id from staff")
     with signed_in(db.dsn) as c:                             # not signed in
         assert c.execute("select count(*) from available_slots(%s,%s,'2030-03-04')", (db.salon, db.cut)).fetchone()[0] == 60
         with pytest.raises(psycopg.Error, match="permission denied"):

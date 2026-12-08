@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riverside Hair booking demo</title>
+<link rel="icon" href="data:,">
+<script type="importmap">
+{ "imports": { "pglite": "./vendor/pglite/index.js", "pglite/btree_gist": "./vendor/pglite/contrib/btree_gist.js" } }
+</script>
+<style>
+  :root {
+    --paper: #f2f4f0; --panel: #ffffff; --ink: #16231f; --soft: #56645e; --line: #cdd5ce;
+    --brand: #1f4a3d; --brand-tint: #dfeae3; --yours: #7b2d4f; --yours-tint: #f3e3ea; --warn: #8a5a12; --warn-tint: #f8ecd4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         font-variant-numeric: tabular-nums; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+           padding: 18px clamp(16px, 4vw, 48px); border-bottom: 2px solid var(--ink); background: var(--panel); }
+  h1 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
+  h3 { margin: 22px 0 8px; font-size: 1rem; font-weight: 650; }
+  p { margin: 0 0 10px; max-width: 62ch; }
+  .muted { color: var(--soft); font-size: 0.92rem; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who .muted { white-space: nowrap; }
+  section table { margin-top: 16px; }
+  .seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: var(--panel); padding: 8px 14px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .notice { padding: 10px clamp(16px, 4vw, 48px); background: var(--brand-tint); font-size: 0.92rem; }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: clamp(20px, 4vw, 56px);
+         padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 48px); max-width: 1180px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1.5px solid var(--line); background: var(--panel);
+           border-radius: 6px; padding: 8px 12px; }
+  button:focus-visible, label:focus-within { outline: 3px solid var(--yours); outline-offset: 2px; }
+  button[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; padding: 11px 18px; }
+  .quiet { border-color: transparent; background: transparent; text-decoration: underline; padding: 4px 6px; }
+  .options { display: grid; gap: 8px; }
+  .option { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 11px 14px;
+            border: 1.5px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+  .option input { position: absolute; opacity: 0; }
+  .option.on { border-color: var(--brand); box-shadow: inset 4px 0 0 var(--brand); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .days button { min-width: 64px; text-align: center; line-height: 1.25; }
+  .days small { display: block; color: inherit; opacity: 0.75; }
+  .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+  .times button { border-color: var(--brand); padding: 9px 0; }
+  .times button[aria-pressed="true"] { background: var(--brand); color: #fff; font-weight: 600; }
+  .confirm { margin-top: 18px; padding: 14px 16px; border-left: 4px solid var(--brand); background: var(--panel);
+             display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .moving { border-left-color: var(--yours); }
+  .msg { margin: 14px 0 0; padding: 10px 14px; border-radius: 6px; }
+  .msg.bad { background: var(--warn-tint); color: var(--warn); }
+  .msg.good { background: var(--brand-tint); color: var(--brand); }
+  .visit { padding: 12px 0; border-top: 1px solid var(--line); }
+  .visit strong { display: block; }
+  .visit.mine { border-left: 4px solid var(--yours); padding-left: 12px; background: var(--yours-tint); border-top-color: transparent;
+                margin-bottom: 8px; border-radius: 0 6px 6px 0; }
+  .points { font-size: 2.4rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--yours); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 10px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--soft); border-top: 0; font-size: 0.9rem; }
+  .done { color: var(--soft); }
+  footer { padding: 18px clamp(16px, 4vw, 48px) 40px; color: var(--soft); font-size: 0.9rem; max-width: 1180px; }
+  @media (prefers-reduced-motion: no-preference) { .msg { animation: in 0.18s ease-out; } @keyframes in { from { opacity: 0; } } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Riverside Hair</h1>
+  <div class="who">
+    <span class="muted">Viewing as</span>
+    <div class="seg" role="group" aria-label="Viewing as">
+      <button data-user="cara" aria-pressed="true">Cara, a customer</button>
+      <button data-user="ana" aria-pressed="false">Ana, salon staff</button>
+    </div>
+  </div>
+</header>
+<div class="notice">This demo runs the real booking database in your browser. Nothing leaves this page, and it starts fresh when you reload.</div>
+<main id="app" aria-live="polite"><p>Starting the database…</p></main>
+<footer>
+  Every rule here is enforced by the database, not by this page: no double bookings, working hours, notice and cancellation
+  cut-offs, loyalty points, and who can see what. The schema and its tests are in the repository this page is published from.
+</footer>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
